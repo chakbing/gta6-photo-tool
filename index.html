@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="chakbing">
+<!-- Vice City 手机相册 · 作者 chakbing · 非官方个人项目，与 Rockstar Games / Take-Two 无关联 -->
+<meta name="description" content="Browse and export GTA VI save photos — 100% local. 本地浏览并导出 GTA6 存档照片，不上传任何数据。">
+<meta property="og:title" content="Vice City 手机相册 · Photo Album">
+<meta property="og:description" content="Browse and export your GTA VI save photos — 100% local, nothing uploaded. 本地浏览并导出 GTA6 存档照片。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b1426'/%3E%3Cpath d='M16 5l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z' fill='%23ff6fa5'/%3E%3C/svg%3E">
+<title>Vice City 手机相册</title>
+<style>
+:root{
+  --bg:#0f0b16; --surface:#1b1426; --ink:#f7f2f8; --ink2:#cdc0d4; --ink3:#a99bb2;
+  --line:#392c47; --line2:#281f33; --accent:#ff6fa5; --accent-soft:#2d1c36;
+  --neon:#5fd6c8; --btn:#b83b74; --toast-bg:#241a30; --saved:#7ecfb0;
+  --sh:0 1px 2px rgba(0,0,0,.35); --sh-up:0 10px 28px rgba(0,0,0,.5);
+  --r:10px; --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--neon);outline-offset:2px}
+[hidden]{display:none!important}
+.ic{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+
+header{flex:0 0 auto;background:var(--surface);border-bottom:1px solid var(--line);padding:13px 20px;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand .eyebrow{font-size:10px;letter-spacing:.22em;color:var(--accent);white-space:nowrap}
+.brand h1{font-size:15px;font-weight:600;letter-spacing:.01em;white-space:nowrap}
+.brand .count{font-size:11.5px;color:var(--ink3);white-space:nowrap}
+.wanted{display:inline-flex;gap:2px;align-items:center}
+.wanted svg{width:12px;height:12px;fill:var(--accent);stroke:none}
+.spacer{flex:1}
+.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:12.5px;transition:background .14s,border-color .14s,transform .14s var(--ease);white-space:nowrap}
+.btn:hover{background:var(--line2)}
+.btn:active{transform:translateY(1px)}
+.btn.pri{background:var(--btn);border-color:var(--btn);color:#fff}
+.btn.pri:hover{background:#a63466}
+.btn[disabled]{opacity:.4;cursor:default;transform:none}
+
+.bar{flex:0 0 auto;background:var(--surface);border-bottom:1px solid var(--line);padding:9px 20px;display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px;background:var(--line2)}
+.seg button{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:6px;font-size:12px;color:var(--ink2);transition:background .14s,color .14s}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:var(--sh)}
+.seg button .sarr{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.5;transition:transform .18s var(--ease)}
+.seg button[aria-pressed=true] .sarr{opacity:1}
+.seg button .sarr.flip{transform:rotate(180deg)}
+.lbl{font-size:11.5px;color:var(--ink3)}
+/* 滑块自绘（学习结论：原生 accent-color 在部分 Chromium 变体（如旧版 Opera）上只染进度不染 thumb，出现「白条」；自绘轨道+圆钮跨浏览器一致） */
+.slider{width:92px;height:16px;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
+.slider::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line)}
+.slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);margin-top:-5px;border:0;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.slider::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}
+.slider::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);border:0;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.hint{margin-left:auto;font-size:11.5px;color:var(--ink3);display:flex;align-items:center;gap:6px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--ink3);display:inline-block}
+.dot.on{background:var(--neon)}
+.dot.err{background:var(--accent)}
+
+.srcbar{flex:0 0 auto;background:var(--accent-soft);border-bottom:1px solid #4a3458;padding:8px 20px;display:flex;align-items:center;gap:10px;font-size:12px;color:#e7c8dd}
+.srcbar .path{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr}
+.srcbar button{margin-left:auto;font-size:11.5px;color:#e7c8dd;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+
+main{flex:1;min-height:0;overflow:auto;padding:20px 20px 40px;scrollbar-gutter:stable}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cell,180px),1fr));gap:12px}
+.tile{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;cursor:pointer;transition:transform .18s var(--ease),box-shadow .18s var(--ease),border-color .18s;animation:rise .26s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.tile:hover{transform:translateY(-2px);box-shadow:var(--sh-up);border-color:var(--accent)}
+.tile:focus-visible{outline:2px solid var(--neon);outline-offset:2px}
+.tile img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--line2)}
+.tile.sq img{aspect-ratio:1/1;object-fit:cover;object-position:top}
+.tile .meta{padding:7px 9px 8px;display:flex;align-items:center;gap:7px}
+.tile .nm{font-size:10.5px;color:var(--ink2);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;direction:ltr}
+.tile .wh{font-size:10px;color:var(--ink3);white-space:nowrap}
+/* 圆点：视觉 19px 不变，可点热区扩到 28px（约1.5倍）——热区与视觉分离，学习依据 Apple HIG 44pt / Material 48dp / WCAG 2.5.5 */
+.tile .pick{position:absolute;top:2.5px;left:2.5px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;padding:0;background:none;border:0}
+.tile .pick::before{content:"";position:absolute;width:19px;height:19px;border-radius:50%;border:1.5px solid rgba(255,255,255,.92);background:rgba(0,0,0,.45);transition:background .16s,border-color .16s}
+.tile .pick:hover::before{background:rgba(0,0,0,.75)}
+.tile .pick svg{position:relative;width:11px;height:11px;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .14s;z-index:1}
+.tile.sel .pick::before{background:var(--accent);border-color:var(--accent)}
+.tile.sel .pick svg{opacity:1}
+.tile.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+/* 已导出：文字标识（学习结论：文字标签比图标圈更直白） */
+.mark-exp{position:absolute;top:7px;right:7px;font-size:10px;color:var(--saved);background:rgba(0,0,0,.6);border:1px solid var(--saved);border-radius:4px;padding:1px 6px;line-height:1.5;white-space:nowrap}
+.fav-btn{position:absolute;bottom:35px;right:7px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;color:#fff;opacity:0;transition:opacity .16s,color .16s,border-color .16s}
+.tile:hover .fav-btn,.fav-btn:focus-visible,.fav-btn.on{opacity:1}
+.fav-btn.on{color:var(--accent);border-color:var(--accent)}
+.fav-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fav-btn.on svg{fill:currentColor}
+@media(hover:none){.fav-btn{opacity:1}}
+
+.center{padding:78px 24px 64px;text-align:center;color:var(--ink2)}
+.center .mark{width:64px;height:64px;margin:0 auto 30px;border:1px solid var(--line);border-radius:16px;display:flex;align-items:center;justify-content:center;background:var(--surface)}
+.center .mark svg{width:34px;height:34px;stroke:var(--ink3);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.center h2{font-size:19px;font-weight:500;color:var(--ink);margin-bottom:14px}
+.center p{font-size:13px;color:var(--ink3);max-width:420px;margin:0 auto 34px;line-height:1.85}
+.center .btn{height:40px;padding:0 24px}
+.guide{max-width:440px;margin:44px auto 0;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px 16px}
+.guide summary{cursor:pointer;font-size:12.5px;color:var(--ink2);font-weight:500;padding:2px 0}
+.guide ol{margin:14px 0 2px;padding-left:20px;font-size:12px;color:var(--ink2);line-height:1.9}
+.guide code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:#ffb3cf;background:var(--accent-soft);padding:1px 5px;border-radius:4px;word-break:break-all}
+.center .dlrow{display:flex;gap:20px;justify-content:center;margin-top:-14px}
+.center .dlrow a{font-size:12.5px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+
+.lb{position:fixed;inset:0;background:rgba(8,6,12,.96);z-index:20;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s var(--ease)}
+.lb.on{opacity:1;pointer-events:auto}
+.lb .stage{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.lb img{max-width:92vw;max-height:80vh;object-fit:contain;border-radius:3px;box-shadow:0 18px 56px rgba(0,0,0,.6);transform:scale(.985);transition:transform .24s var(--ease);user-select:none;-webkit-user-drag:none}
+.lb.on img{transform:none}
+.lb .nav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;transition:background .14s}
+.lb .nav:hover{background:rgba(255,255,255,.18)}
+.lb .nav .ic{width:19px;height:19px;stroke:#fff}
+.lb .prev{left:20px}.lb .next{right:20px}
+.lb .x{position:absolute;top:18px;right:20px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center}
+.lb .x:hover{background:rgba(255,255,255,.18)}
+.lb .x .ic{width:17px;height:17px;stroke:#fff}
+.lb .cap{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.8);font-size:11.5px;display:flex;align-items:center;gap:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lb .cap button{color:#fff;border:1px solid rgba(255,255,255,.3);padding:5px 11px;border-radius:7px;font-size:11.5px;transition:background .14s}
+.lb .cap button:hover{background:rgba(255,255,255,.15)}
+.lb .cap button.fav{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35)}
+.lb .cap button.fav svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lb .cap button.fav.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.lb .cap button.fav.on svg{fill:#fff}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,12px);background:var(--toast-bg);color:#fff;padding:9px 15px;border-radius:8px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s var(--ease);z-index:40}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+footer{flex:0 0 auto;border-top:1px solid var(--line);padding:9px 20px;text-align:center;font-size:11px;color:var(--ink3)}
+footer a{color:var(--ink2);text-decoration:underline;text-underline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:720px){header,.bar{padding-left:13px;padding-right:13px}.hint,.srcbar .path,.brand .eyebrow{display:none}main{padding:13px 13px 28px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="eyebrow">VICE CITY</span><h1 data-i18n="albumTitle">手机相册</h1><span class="count" id="count"></span></div>
+  <div class="spacer"></div>
+  <div class="actions" id="browseAct">
+    <button class="btn" id="syncBtn" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span id="syncTxt" data-i18n="rescan">重新扫描</span></button>
+    <button class="btn" id="unlockBtn" hidden data-i18n="connectFolder">连接存档目录</button>
+    <button class="btn" id="selBtn"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></svg><span id="selTxt" data-i18n="selectBtn">多选</span></button>
+    <button class="btn pri" id="exportBtn" disabled><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span id="exportLbl">导出当前</span></button>
+  </div>
+  <div class="actions" id="pickAct" hidden>
+    <button class="btn" id="allBtn">全选</button>
+    <button class="btn" id="cancelBtn" data-i18n="cancel">取消</button>
+    <button class="btn pri" id="exportSelBtn" disabled><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span id="exportSelLbl">导出所选</span></button>
+  </div>
+  <button class="btn" id="langBtn" aria-label="Switch language · 切换语言">EN</button>
+</header>
+<div class="srcbar" id="srcbar" hidden>
+  <span class="dot" id="dot"></span><span id="srcText"></span><span class="path" id="srcPath"></span>
+  <button id="changeBtn" data-i18n="change">更换</button>
+</div>
+<div class="bar">
+  <div class="seg" id="viewSeg"><button data-v=all aria-pressed=true data-i18n="tabAll">全部照片</button><button data-v=fav aria-pressed=false><span id="favLabel">收藏</span> <span id="favCount">0</span></button></div>
+  <div class="seg" id="fSeg"><button data-f=all aria-pressed=true data-i18n="fAll">全部</button><button data-f=land aria-pressed=false data-i18n="fLand">横版</button><button data-f=square aria-pressed=false data-i18n="fSquare">方形</button></div>
+  <span class="lbl" data-i18n="sortLbl">排序</span>
+  <div class="seg" id="sSeg">
+    <button data-s=new aria-pressed=true aria-label="按时间从新到旧"><span data-i18n="sortNewest">最新</span><svg class="sarr" viewBox="0 0 24 24"><path d="M12 5v14m0 0 5-5m-5 5-5-5"/></svg></button>
+    <button data-s=name aria-pressed=false aria-label="按名称 A 到 Z"><span data-i18n="sortName">名称</span><svg class="sarr" viewBox="0 0 24 24"><path d="M12 5v14m0 0 5-5m-5 5-5-5"/></svg></button>
+  </div>
+  <span class="lbl" data-i18n="thumbLbl">缩略图</span><input type="range" class="slider" id="sizeR" min="130" max="300" value="180" title="只改变格子显示大小，不影响导出的原始图片">
+  <span class="hint"><span class="dot on"></span><span data-i18n="hintOriginal">导出为游戏原始 JPG</span></span>
+</div>
+<main id="main"></main>
+
+<div class="lb" id="lb" role=dialog aria-modal=true aria-label=预览>
+  <div class="stage" id="stage">
+    <button class="nav prev" id="pv" aria-label=上一张><svg class="ic" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+    <img id="li" alt=""><button class="nav next" id="nx" aria-label=下一张><svg class="ic" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button class="x" id="cx" aria-label=关闭><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="cap"><button class="fav" id="lf" aria-label=收藏><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg><span id="lfTxt">收藏</span></button><span id="lt"></span><span id="ln"></span><span id="lw"></span><button id="ld" data-i18n="exportBtn">导出</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<footer>Made by <a href="https://github.com/chakbing" target="_blank" rel="noopener">chakbing</a> · 非官方个人项目，与 Rockstar Games / Take-Two 无关联</footer>
+
+<input type=file id=dirIn webkitdirectory hidden>
+<script>
+const STORE='gta6-photo-tool', KEY='dir', PICK_ID='gta6-photo-dir', OUT_ID='gta6-photo-out';
+const HEART='<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg>';
+const CHECK='<svg viewBox="0 0 24 24"><path d="m6 12 4 4 8-9"/></svg>';
+let db=null, dirHandle=null, fallbackFiles=null, fallbackRoot='', items=[], view=[], favs=[], tab='all', filter='all', sortBy='new', sortDir=1, picking=false, sel=new Set(), lastPick=-1, at=-1, busy=false, toastT, lastEmptyKind='noDir';
+let lang='zh';
+let envState=null; // 'unsupported' | 'insecure' | null（环境适应性检查：启动时与 pickDir 前各查一次）
+try{const s=localStorage.getItem('gta6-photo-lang');if(s==='en'||s==='zh')lang=s}catch(e){}
+const $=s=>document.querySelector(s);
+const fmt=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':(b/1048576).toFixed(1)+' MB';
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),1800)}
+const dirKey=()=>dirHandle?dirHandle.name:(fallbackRoot||'none');
+const expKey=(dir,id)=>'exp:'+dir+':'+id;
+const blobOf=x=>x.blob||(x.bytes?new Blob([new Uint8Array(x.bytes)],{type:'image/jpeg'}):null);
+
+// 中英字典：key 全量覆盖静态与动态文案（学习依据：data-i18n + localStorage 持久化 + html lang 同步 BCP 47）
+const I18N={
+zh:{
+ docTitle:'Vice City 手机相册',albumTitle:'手机相册',
+ rescan:'重新扫描',connectFolder:'连接存档目录',selectBtn:'多选',
+ exportCurrent:'导出当前 {0}',exportSelectedN:'导出所选 {0}',exportSelected:'导出所选',
+ selectAll:'全选',deselectAll:'取消全选',selectedN:'已选 {0}/{1}',cancel:'取消',
+ tabAll:'全部照片',tabFav:'收藏',fAll:'全部',fLand:'横版',fSquare:'方形',
+ sortLbl:'排序',sortNewest:'最新',sortName:'名称',
+ ariaSortNew:'按时间从新到旧',ariaSortOld:'按时间从旧到新',ariaNameAsc:'按名称 A 到 Z',ariaNameDesc:'按名称 Z 到 A',
+ thumbLbl:'缩略图',thumbTitle:'只改变格子显示大小，不影响导出的原始图片',
+ hintOriginal:'导出为游戏原始 JPG',
+ srcSaved:'存档目录',srcSession:'存档目录（本次会话，未记住）',change:'更换',
+ noDirT:'连接游戏存档目录',noDirD:'选一次 VODKA 存档里的 storage 文件夹。以后打开会自动扫描，新拍的照片会自己出现。',btnConnect:'连接存档目录',
+ noAuthT:'需要重新授权',noAuthD:'浏览器要求重新确认目录权限，点下方按钮完成授权。授权弹窗里如果出现「允许每次访问」选项，请勾选它——下次打开就不用再授权了。',
+ noPhotoT:'这个目录里还没有照片',noPhotoD:'在游戏里用手机拍照后，点「重新扫描」。',btnRescan:'重新扫描',
+ noMatchT:'没有符合筛选的照片',noMatchD:'这一批存档里没有该格式的照片，换个筛选看看。',btnClear:'清除筛选',
+ noFavT:'收藏夹还是空的',noFavD:'在照片上点心形即可收藏；收藏会保存原始 JPG 到浏览器，换存档也能看。',btnToAll:'去看全部照片',
+ guideSummary:'找不到存档目录？看这里',
+ guideStep1:'在游戏存档根目录下找 <code>data/</code> 文件夹',
+ guideStep2:'进入里面的数字目录，例如 <code>data/12345678/</code>',
+ guideStep3:'再进 <code>storage/</code>，看到 <code>GA411_</code> / <code>GA412_</code> / <code>GA811_</code> / <code>GA812_</code> 开头的文件就对了',
+ guideStep4:'选中这个 <code>storage</code> 文件夹，不是它的上一层',
+ preview:'预览',prevImg:'上一张',nextImg:'下一张',closeLb:'关闭',
+ fav:'收藏',favorited:'已收藏',unfav:'取消收藏',exportBtn:'导出',
+ pickAria:'选择这张照片',exportedLbl:'已导出',
+ tileAria:'{name} {w}乘{h}像素{exp}{fav}',markExpAria:'，已导出',markFavAria:'，已收藏',
+ countTpl:'{0} 张 · {1}',
+ scanning:'正在扫描 {0}/{1}',found:'找到 {0} 张照片',foundSkip:'找到 {0} 张，跳过 {1} 张（详情见控制台）',
+ permDenied:'需要允许访问这个文件夹才能读取照片',securityHint:'请在 Chrome 或 Edge 里双击打开本工具',openFail:'无法打开这个目录：{0}',
+ cancelExport:'已取消导出',folderFail:'无法打开目标文件夹，改用逐张下载',noBatch:'当前浏览器不支持批量存目录，改用逐张下载',
+ writing:'写入 {0} / {1}',savedN:'已存 {0} 张原始 JPG 到「{1}」',downloading:'下载 {0} / {1}',downloadedN:'已下载 {0} 张',exportedOne:'已导出 {0}',
+ exportLogFail:'导出记录写入失败：{0}',
+ favorited:'已收藏',unfavorited:'已取消收藏',favFail:'收藏失败：浏览器存储不可用（{0}）',favLoadFail:'读取收藏失败：{0}',unfavFail:'取消收藏失败：{0}',
+ btnReauth:'重新授权',
+ unsupT:'这个浏览器版本太旧',unsupD:'当前浏览器既没有新版文件访问能力，也没有基础的文件夹选择能力，无法读取照片。请换较新的 Chrome 或 Edge 打开本页。',
+ dlChrome:'下载 Chrome',dlEdge:'下载 Edge',
+ dbFail:'浏览器存储不可用，收藏和目录记忆将无法保存（{0}）',
+ footer:'Made by {link} · 非官方个人项目，与 Rockstar Games / Take-Two 无关联',
+ langToEn:'Switch to English',langToZh:'切换到中文'
+},
+en:{
+ docTitle:'Vice City Photo Album',albumTitle:'Photo Album',
+ rescan:'Rescan',connectFolder:'Connect save folder',selectBtn:'Select',
+ exportCurrent:'Export current {0}',exportSelectedN:'Export selected {0}',exportSelected:'Export selected',
+ selectAll:'Select all',deselectAll:'Deselect all',selectedN:'{0}/{1} selected',cancel:'Cancel',
+ tabAll:'All photos',tabFav:'Favs',fAll:'All',fLand:'Landscape',fSquare:'Square',
+ sortLbl:'Sort',sortNewest:'Newest',sortName:'Name',
+ ariaSortNew:'By time, newest first',ariaSortOld:'By time, oldest first',ariaNameAsc:'By name, A to Z',ariaNameDesc:'By name, Z to A',
+ thumbLbl:'Thumbnails',thumbTitle:'Changes grid size only — exports stay original',
+ hintOriginal:'Exports the original in-game JPG',
+ srcSaved:'Save folder',srcSession:'Save folder (this session, not remembered)',change:'Change',
+ noDirT:'Connect your save folder',noDirD:'Pick the storage folder inside your VODKA save once. It will be remembered and rescanned automatically.',btnConnect:'Connect save folder',
+ noAuthT:'Reconnect needed',noAuthD:"The browser wants you to confirm folder permission again. Click Re-authorize below — and if the popup offers \"Allow on every visit\", tick it so you won't be asked next time.",
+ noPhotoT:'No photos here yet',noPhotoD:'Take a photo with the in-game phone, then tap Rescan.',btnRescan:'Rescan',
+ noMatchT:'No photos match this filter',noMatchD:'None of this batch matches the current filter. Try another one.',btnClear:'Clear filter',
+ noFavT:'No favorites yet',noFavD:'Tap the heart on any photo. Favorites keep the original JPG in your browser and survive save switches.',btnToAll:'Browse all photos',
+ guideSummary:"Can't find the save folder?",
+ guideStep1:'Find the <code>data/</code> folder under your save root',
+ guideStep2:'Enter the numbered directory inside, e.g. <code>data/12345678/</code>',
+ guideStep3:'Open <code>storage/</code> — you should see files starting with <code>GA411_</code> / <code>GA412_</code> / <code>GA811_</code> / <code>GA812_</code>',
+ guideStep4:'Pick this <code>storage</code> folder, not its parent',
+ preview:'Preview',prevImg:'Previous',nextImg:'Next',closeLb:'Close',
+ fav:'Favorite',favorited:'Favorited',unfav:'Unfavorite',exportBtn:'Export',
+ pickAria:'Select this photo',exportedLbl:'Exported',
+ tileAria:'{name} {w}x{h}px{exp}{fav}',markExpAria:' · exported',markFavAria:' · favorited',
+ countTpl:'{0} photos · {1}',
+ scanning:'Scanning {0}/{1}',found:'Found {0} photos',foundSkip:'Found {0}, skipped {1} (see console)',
+ permDenied:'Folder access is required to read photos',securityHint:'Open this file in Chrome or Edge',openFail:"Couldn't open the folder: {0}",
+ cancelExport:'Export canceled',folderFail:'Folder unavailable — falling back to downloads',noBatch:'Batch save unsupported here — using downloads',
+ writing:'Writing {0} / {1}',savedN:'Saved {0} original JPGs to "{1}"',downloading:'Downloading {0} / {1}',downloadedN:'Downloaded {0}',exportedOne:'Exported {0}',
+ exportLogFail:'Failed to save export log: {0}',
+ favorited:'Favorited',unfavorited:'Unfavorited',favFail:'Favoriting failed — browser storage unavailable ({0})',favLoadFail:'Failed to load favorites: {0}',unfavFail:'Unfavoriting failed: {0}',
+ btnReauth:'Re-authorize',
+ unsupT:'This browser is too old',unsupD:"This browser has neither the modern File System Access API nor basic folder picking, so photos can't be read. Open this page in an up-to-date Chrome or Edge.",
+ dlChrome:'Get Chrome',dlEdge:'Get Edge',
+ dbFail:'Browser storage unavailable — favorites and folder memory disabled ({0})',
+ footer:'Made by {link} · Unofficial fan project, not affiliated with Rockstar Games / Take-Two',
+ langToEn:'Switch to English',langToZh:'切换到中文'
+}};
+const t=(k,...a)=>{let s=(I18N[lang]&&I18N[lang][k])??I18N.zh[k]??k;a.forEach((v,i)=>{s=s.replace('{'+i+'}',v)});return s};
+function applyLang(){
+  document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+  document.title=t('docTitle');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n)});
+  $('#favLabel').textContent=t('tabFav');
+  $('#langBtn').textContent=lang==='zh'?'EN':'中文';
+  $('#langBtn').setAttribute('aria-label',lang==='zh'?t('langToEn'):t('langToZh'));
+  $('footer').innerHTML=t('footer').replace('{link}','<a href="https://github.com/chakbing" target="_blank" rel="noopener">chakbing</a>');
+  $('#lb').setAttribute('aria-label',t('preview'));
+  $('#pv').setAttribute('aria-label',t('prevImg'));
+  $('#nx').setAttribute('aria-label',t('nextImg'));
+  $('#cx').setAttribute('aria-label',t('closeLb'));
+  $('#sizeR').setAttribute('title',t('thumbTitle'));
+  updateSortUI();derive();
+  if($('#main').querySelector('.grid'))render();else if($('#main').querySelector('.center'))showEmpty(lastEmptyKind);
+  if($('#lb').classList.contains('on'))paint();
+}
+$('#langBtn').onclick=()=>{lang=lang==='zh'?'en':'zh';try{localStorage.setItem('gta6-photo-lang',lang)}catch(e){};applyLang()};
+
+function openDB(){return new Promise((res,rej)=>{
+  const r=indexedDB.open(STORE,2);
+  r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('fav'))d.createObjectStore('fav',{keyPath:'id'})};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+})}
+function idbGet(k){return new Promise((res)=>{const t=db.transaction('kv'),r=t.objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)})}
+function idbSet(k,v){return new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
+function idbDel(k){return new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').delete(k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
+function kvKeys(){return new Promise((res)=>{const t=db.transaction('kv'),r=t.objectStore('kv').getAllKeys();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>res([])})}
+function favAll(){return new Promise((res,rej)=>{const t=db.transaction('fav'),r=t.objectStore('fav').getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error)})}
+function favPut(o){return new Promise((res,rej)=>{const t=db.transaction('fav','readwrite');t.objectStore('fav').put(o);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
+function favDel(id){return new Promise((res,rej)=>{const t=db.transaction('fav','readwrite');t.objectStore('fav').delete(id);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
+async function refreshFavs(){if(!db){favs=[];$('#favCount').textContent='0';return}
+  try{favs=await favAll()}catch(e){favs=[];toast(t('favLoadFail',e.name))}
+  $('#favCount').textContent=favs.length}
+
+function isSlot(n){return /^GA\d{3}_\d+$/.test(n)&&n.length>=7&&n.length<=16}
+function jpegOf(d){let s=-1;
+  for(let i=0;i<d.length-2;i++)if(d[i]===0xff&&d[i+1]===0xd8&&d[i+2]===0xff){s=i;break}
+  if(s<0)return null;let e=-1;
+  for(let i=d.length-1;i>s;i--)if(d[i]===0xff&&d[i+1]===0xd9){e=i+2;break}
+  if(e<0)return null; return {bytes:d.slice(s,e),off:s,end:e}}
+function dims(bytes){return new Promise(res=>{
+  const bl=new Blob([new Uint8Array(bytes)],{type:'image/jpeg'});
+  const url=URL.createObjectURL(bl), im=new Image();
+  const fin=(w,h)=>{URL.revokeObjectURL(url);res([w,h])};
+  im.onload=()=>fin(im.naturalWidth,im.naturalHeight);
+  im.onerror=()=>fin(0,0);
+  im.src=url;
+})}
+function metaOf(buf,from){const tail=buf.subarray(from);const a=tail.indexOf(0x7b),b=tail.lastIndexOf(0x7d);
+  if(a<0||b<=a)return null;
+  try{return JSON.parse(new TextDecoder('utf-8').decode(tail.subarray(a,b+1)))}catch(_){return null}}
+function gameTs(m){if(!m||!m.time)return null;const t=m.time;
+  const n=Date.UTC(t.year,(t.month||1)-1,t.day||1,t.hour||0,t.minute||0,t.second||0);
+  return Number.isFinite(n)?n:null}
+function shapeOf(w,h){return w>h?'land':'square'}
+
+async function scan(startup, files){
+  if(busy)return;
+  files=files||(dirHandle?null:fallbackFiles); // 降级模式：webkitdirectory 的文件列表
+  if(!files&&!dirHandle){showEmpty('noDir');return}
+  const all=[];
+  if(files){
+    setDot('on');
+    for(const f of files)all.push([f.name,async()=>f]);
+  }else{
+    const perm=await dirHandle.queryPermission({mode:'read'});
+    if(perm!=='granted'){
+      if(startup){setDot('');showEmpty('noAuth');return} // 启动期无用户手势，requestPermission 会被浏览器直接拒绝——交给「重新授权」按钮在手势内完成
+      const ask=await dirHandle.requestPermission({mode:'read'});
+      if(ask!=='granted'){setDot('err');showEmpty('noAuth');return}
+    }
+    setDot('on');
+    for await(const [name,h] of dirHandle.entries())if(h.kind==='file')all.push([name,()=>h.getFile()]);
+  }
+  busy=true;
+  const cands=all.filter(([n])=>isSlot(n)), total=cands.length;
+  const out=[], skipped=[];
+  let done=0, exported=new Set();
+  try{(await kvKeys()).filter(k=>k.startsWith('exp:')).forEach(k=>exported.add(k))}catch(e){}
+  for(const [name,getFile] of all){
+    if(!isSlot(name)){
+      if(/^GA\d{3}_\d+$/.test(name))skipped.push({name,reason:'unrecognized prefix'});
+      continue;
+    }
+    try{
+      const f=await getFile(); const buf=new Uint8Array(await f.arrayBuffer());
+      if(buf.length>4*1024*1024){skipped.push({name,reason:'over 4MB'});continue}
+      const j=jpegOf(buf); if(!j){skipped.push({name,reason:'no JPEG'});continue}
+      const [w,hh]=await dims(j.bytes);
+      if(!w||w>8192||hh>8192){skipped.push({name,reason:'bad dimensions'});continue}
+      const m=metaOf(buf,j.end);
+      out.push({id:name,name:name+'.jpg',bytes:j.bytes,size:j.bytes.length,w,h:hh,
+        shape:shapeOf(w,hh),blob:new Blob([j.bytes],{type:'image/jpeg'}),
+        mtime:gameTs(m)??f.lastModified, shot:m&&m.time?m.time:null,
+        exported:exported.has(expKey(dirKey(),name))});
+    }catch(e){skipped.push({name,reason:'read failed'})}
+    done++;toast(t('scanning',done,total));
+  }
+  items=out;busy=false;render();
+  toast(skipped.length?t('foundSkip',items.length,skipped.length):t('found',items.length));
+  if(skipped.length)console.table(skipped);
+  $('#srcText').textContent=dirHandle?t('srcSaved'):t('srcSession');
+  $('#srcPath').textContent=dirHandle?dirHandle.name:fallbackRoot;
+  syncChrome();
+}
+function setDot(s){$('#dot').className='dot'+(s==='on'?' on':s==='err'?' err':'')}
+async function pickDir(){
+  if(envState){showEmpty(envState);return}
+  if(!window.showDirectoryPicker||!isSecureContext){ // 降级通道：Firefox/Safari/HTTP 走 webkitdirectory
+    $('#dirIn').click();return
+  }
+  try{
+    const h=await window.showDirectoryPicker({id:PICK_ID,mode:'read'});
+    dirHandle=h;
+    let remembered=true;
+    try{await idbSet(KEY,h)}catch(e){remembered=false}
+    $('#srcText').textContent=remembered?t('srcSaved'):t('srcSession');
+    $('#srcPath').textContent=h.name;
+    syncChrome();
+    await scan();
+  }catch(e){
+    if(e.name==='AbortError')return;
+    if(e.name==='NotAllowedError')toast(t('permDenied'));
+    else if(e.name==='SecurityError')toast(t('securityHint'));
+    else toast(t('openFail',e.name||''));
+  }
+}
+function syncChrome(){
+  const isFav=tab==='fav', picked=!!(dirHandle||fallbackFiles);
+  $('#srcbar').hidden=isFav||!picked;
+  $('#syncBtn').hidden=isFav||!picked;
+  $('#unlockBtn').hidden=isFav||picked||!!envState;
+}
+// 手势内直接对已记住的目录请求授权（无需重新选择文件夹）
+async function reauth(){
+  if(!dirHandle){showEmpty('noDir');return}
+  try{
+    const p=await dirHandle.requestPermission({mode:'read'});
+    if(p==='granted'){setDot('on');scan()}else{setDot('err');showEmpty('noAuth')}
+  }catch(e){toast(t('openFail',e.name||''))}
+}
+// 降级模式：webkitdirectory 选目录（Firefox/Safari/HTTP；目录不能记住，本次会话有效）
+$('#dirIn').onchange=e=>{
+  const files=[...e.target.files];if(!files.length)return;
+  fallbackFiles=files;
+  const p=files[0].webkitRelativePath||'';
+  fallbackRoot=p?p.split('/')[0]:'';
+  dirHandle=null;
+  scan(false,files);
+};
+
+function source(){return tab==='fav'?favs:items}
+function derive(){
+  view=source().filter(x=>filter==='all'||filter===x.shape);
+  sortBy==='new'?view.sort((a,b)=>(b.mtime-a.mtime)*sortDir):view.sort((a,b)=>a.name.localeCompare(b.name,'zh-CN',{numeric:true})*sortDir);
+  $('#count').textContent=source().length?t('countTpl',source().length,fmt(source().reduce((s,x)=>s+x.size,0))):'';
+  const hasSel=sel.size>0;
+  $('#exportLbl').textContent=hasSel?t('exportSelectedN',sel.size):t('exportCurrent',view.length);
+  $('#exportBtn').disabled=busy||(!hasSel&&!view.length);
+  $('#exportSelLbl').textContent=sel.size?t('exportSelectedN',sel.size):t('exportSelected');
+  $('#exportSelBtn').disabled=busy||sel.size===0;
+  $('#allBtn').textContent=allState();
+}
+function allState(){return sel.size===0?t('selectAll'):(sel.size>=view.length&&view.length>0?t('deselectAll'):t('selectedN',sel.size,view.length))}
+function tileHTML(x,i){
+  const fav=favs.some(f=>f.id===x.id);
+  const aria=t('tileAria').replace('{name}',x.name).replace('{w}',x.w).replace('{h}',x.h)
+    .replace('{exp}',x.exported?t('markExpAria'):'').replace('{fav}',fav?t('markFavAria'):'');
+  return `<div class="tile${x.shape==='square'?' sq':''}${sel.has(x.id)?' sel':''}" data-id="${x.id}" data-i="${i}" tabindex="0" role="button" aria-label="${aria}" style="animation-delay:${Math.min(i*7,210)}ms">
+  <img src="${URL.createObjectURL(blobOf(x))}" alt="${x.name}" loading=lazy draggable=false>
+  <button class="pick" aria-label="${t('pickAria')}" aria-pressed="${sel.has(x.id)}">${CHECK}</button>
+  ${x.exported?`<span class="mark-exp">${t('exportedLbl')}</span>`:''}
+  <button class="fav-btn${fav?' on':''}" data-fav="${x.id}" aria-label="${fav?t('unfav'):t('fav')}" title="${fav?t('unfav'):t('fav')}">${HEART}</button>
+  <div class="meta"><span class="nm">${x.name}</span><span class="wh">${x.w}×${x.h}</span></div></div>`}
+function render(){
+  derive();const m=$('#main');
+  m.querySelectorAll('.tile img').forEach(img=>URL.revokeObjectURL(img.src));
+  if(!view.length){showEmpty(tab==='fav'?'noFav':(source().length?'noMatch':'noPhoto'));return}
+  m.innerHTML='<div class="grid" style="--cell:'+$('#sizeR').value+'px">'+view.map(tileHTML).join('')+'</div>';
+  m.querySelectorAll('.tile').forEach(el=>{
+    el.onclick=e=>{
+      if(e.target.closest('.fav-btn')||e.target.closest('.pick'))return;
+      const id=el.dataset.id, i=+el.dataset.i;
+      if(!picking){openLB(i);return}
+      if(e.shiftKey&&lastPick>=0){const [a,b]=[Math.min(lastPick,i),Math.max(lastPick,i)];for(let k=a;k<=b;k++)sel.add(view[k].id)}
+      else{sel.has(id)?sel.delete(id):sel.add(id)}
+      lastPick=i;
+      m.querySelectorAll('.tile').forEach(t=>t.classList.toggle('sel',sel.has(t.dataset.id)));
+      derive();
+    };
+  });
+  m.querySelectorAll('.pick').forEach(pk=>pk.onclick=e=>{
+    e.stopPropagation();
+    const tile=pk.closest('.tile'), id=tile.dataset.id;
+    sel.has(id)?sel.delete(id):sel.add(id);
+    const on=sel.has(id);
+    tile.classList.toggle('sel',on);
+    pk.setAttribute('aria-pressed',String(on));
+    derive();
+  });
+  m.querySelectorAll('.fav-btn').forEach(btn=>btn.onclick=e=>{e.stopPropagation();toggleFav(btn.dataset.fav)});
+}
+// 浏览模式点空白取消全部选中（多选模式不受影响）
+$('#main').addEventListener('click',e=>{
+  if(picking||sel.size===0)return;
+  if(e.target.closest('.tile')||e.target.closest('.btn'))return;
+  sel.clear();lastPick=-1;
+  $('#main').querySelectorAll('.tile.sel').forEach(el=>el.classList.remove('sel'));
+  $('#main').querySelectorAll('.pick').forEach(p=>p.setAttribute('aria-pressed','false'));
+  derive();
+});
+async function toggleFav(id){
+  const wasFav=favs.some(f=>f.id===id);
+  if(wasFav){
+    try{await favDel(id)}catch(e){toast(t('unfavFail',e.name));return}
+    toast(t('unfavorited'));
+  }else{
+    const x=source().find(v=>v.id===id);if(!x)return;
+    try{await favPut({id:id,name:x.name,bytes:x.bytes,size:x.size,w:x.w,h:x.h,mtime:x.mtime,shot:x.shot,shape:x.shape})}
+    catch(e){toast(t('favFail',e.name));return}
+    toast(t('favorited'));
+  }
+  await refreshFavs();
+  const tile=$('#main').querySelector('.tile[data-id="'+CSS.escape(id)+'"]');
+  const on=favs.some(f=>f.id===id);
+  if(tile){
+    const fb=tile.querySelector('.fav-btn');
+    if(fb){fb.classList.toggle('on',on);fb.setAttribute('aria-label',on?t('unfav'):t('fav'));fb.title=on?t('unfav'):t('fav')}
+    const x0=source().find(v=>v.id===id);
+    if(x0)tile.setAttribute('aria-label',t('tileAria').replace('{name}',x0.name).replace('{w}',x0.w).replace('{h}',x0.h).replace('{exp}',x0.exported?t('markExpAria'):'').replace('{fav}',on?t('markFavAria'):''));
+    if(tab==='fav'&&!on){
+      const i=view.findIndex(v=>v.id===id);
+      if(i>=0){view.splice(i,1);tile.remove();derive()}
+    }
+  }
+}
+const PALM='<svg viewBox="0 0 64 64"><path d="M32 60V30"/><path d="M32 30c-6-9-16-11-24-6 7 0 13 3 18 9"/><path d="M32 30c6-9 16-11 24-6-7 0-13 3-18 9"/><path d="M32 30c-4-11-1-21 5-27-1 8-2 15-3 22"/><path d="M32 30c-10-5-20-3-26 3 8-3 15-2 21 1"/></svg>';
+function guideHTML(){return `<details class="guide" open><summary>${t('guideSummary')}</summary><ol><li>${t('guideStep1')}</li><li>${t('guideStep2')}</li><li>${t('guideStep3')}</li><li>${t('guideStep4')}</li></ol></details>`}
+function showEmpty(kind){
+  lastEmptyKind=kind;
+  const C={
+    noDir:[t('noDirT'),t('noDirD'),'connect'],
+    noAuth:[t('noAuthT'),t('noAuthD'),'reauth'],
+    noPhoto:[t('noPhotoT'),t('noPhotoD'),'rescan'],
+    noMatch:[t('noMatchT'),t('noMatchD'),'clear'],
+    noFav:[t('noFavT'),t('noFavD'),'toAll'],
+    unsupported:[t('unsupT'),t('unsupD'),null]
+  }[kind]||[t('noDirT'),t('noDirD'),'connect'];
+  const btn=C[2]?{connect:t('btnConnect'),rescan:t('btnRescan'),clear:t('btnClear'),toAll:t('btnToAll'),reauth:t('btnReauth')}[C[2]]:null;
+  const action=!C[2]?null:(C[2]==='connect'?pickDir:(C[2]==='reauth'?reauth:(C[2]==='rescan'?()=>scan():(C[2]==='clear'?()=>{filter='all';seg($('#fSeg'),'f','all');render()}:()=>setTab('all')))));
+  $('#main').innerHTML=`<div class="center"><div class="mark">${PALM}</div><h2>${C[0]}</h2><p>${C[1]}</p>${C[2]?`<button class="btn pri" id="ec">${btn}</button>`:''}${kind==='unsupported'?`<div class="dlrow"><a href="https://www.google.com/chrome/" target="_blank" rel="noopener">${t('dlChrome')}</a><a href="https://www.microsoft.com/edge/download" target="_blank" rel="noopener">${t('dlEdge')}</a></div>`:''}${kind==='noDir'?guideHTML():''}</div>`;
+  const ec=$('#ec');if(ec)ec.onclick=action;
+}
+
+function openLB(i){at=i;paint();$('#lb').classList.add('on')}
+function closeLB(){$('#lb').classList.remove('on');at=-1}
+function paint(){const x=view[at];if(!x)return;
+  $('#li').src=URL.createObjectURL(blobOf(x));
+  $('#li').alt=`${x.name} ${x.w}×${x.h}`;
+  $('#ln').textContent=x.name;
+  $('#lw').textContent=`${x.w}×${x.h} · ${fmt(x.size)} · ${at+1}/${view.length}`;
+  $('#lt').textContent=x.shot?`${x.shot.year}-${String(x.shot.month).padStart(2,'0')}-${String(x.shot.day).padStart(2,'0')} ${String(x.shot.hour).padStart(2,'0')}:${String(x.shot.minute).padStart(2,'0')}`:'';
+  $('#pv').style.visibility=view.length>1?'visible':'hidden';
+  $('#nx').style.visibility=view.length>1?'visible':'hidden';
+  const on=favs.some(f=>f.id===x.id);
+  $('#lf').classList.toggle('on',on);
+  $('#lfTxt').textContent=on?t('favorited'):t('fav');
+  $('#lf').setAttribute('aria-label',on?t('unfav'):t('fav'));
+}
+function step(d){if(view.length<2)return;at=(at+d+view.length)%view.length;paint()}
+function down(x){if(!x)return;const b=blobOf(x);if(!b)return;const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=x.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+async function markExported(list){
+  const done=[];
+  try{for(const x of list){await idbSet(expKey(dirKey(),x.id),{at:Date.now(),name:x.name});x.exported=true;done.push(x)}}
+  catch(e){toast(t('exportLogFail',e.name));return}
+  for(const x of done){
+    const el=$('#main').querySelector('.tile[data-id="'+CSS.escape(x.id)+'"]');
+    if(el&&!el.querySelector('.mark-exp')){
+      const s=document.createElement('span');s.className='mark-exp';s.textContent=t('exportedLbl');
+      el.appendChild(s);
+    }
+    if(el)el.setAttribute('aria-label',t('tileAria').replace('{name}',x.name).replace('{w}',x.w).replace('{h}',x.h).replace('{exp}',t('markExpAria')).replace('{fav}',favs.some(f=>f.id===x.id)?t('markFavAria'):''));
+  }
+}
+async function exportToFolder(list){
+  if(busy||!list.length)return;
+  if(!window.showDirectoryPicker||!isSecureContext){toast(t('noBatch'));exportOneByOne(list);return}
+  let dir;
+  try{dir=await window.showDirectoryPicker({id:OUT_ID,mode:'readwrite'})}
+  catch(e){if(e.name==='AbortError'){toast(t('cancelExport'));return}toast(t('folderFail'));exportOneByOne(list);return}
+  busy=true;derive();let ok=0;const okList=[];
+  for(const x of list){
+    try{
+      const fh=await dir.getFileHandle(x.name,{create:true});
+      const w=await fh.createWritable();await w.write(blobOf(x));await w.close();ok++;okList.push(x);
+      toast(t('writing',ok,list.length));
+    }catch(e){console.warn('write failed',x.name,e)}
+  }
+  await markExported(okList);
+  busy=false;derive();toast(t('savedN',ok,dir.name));
+}
+async function exportOneByOne(list){if(busy||!list.length)return;busy=true;derive();
+  for(let i=0;i<list.length;i++){down(list[i]);toast(t('downloading',i+1,list.length));await new Promise(r=>setTimeout(r,170))}
+  await markExported(list);
+  busy=false;derive();toast(t('downloadedN',list.length))}
+
+function setTab(v){
+  tab=v;picking=false;sel.clear();lastPick=-1;
+  $('#browseAct').hidden=false;$('#pickAct').hidden=true;
+  syncChrome();
+  seg($('#viewSeg'),'v',v);render();
+}
+function setPick(on){picking=on;lastPick=-1;sel.clear();
+  $('#browseAct').hidden=on;$('#pickAct').hidden=!on;
+  render();
+}
+function toggleAll(){if(sel.size>=view.length&&view.length>0){sel.clear()}else{view.forEach(x=>sel.add(x.id))}
+  $('#main').querySelectorAll('.tile').forEach(t=>t.classList.toggle('sel',sel.has(t.dataset.id)));derive()}
+function seg(el,attr,val){el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[attr]===val)))}
+$('#viewSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;setTab(b.dataset.v)};
+$('#fSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;seg($('#fSeg'),'f',filter);render()};
+// 排序：固定标签 + 方向箭头旋转（学习依据 MUI TableSortLabel / sort-control 规范——文字不跳宽度，方向由箭头表达）
+function sortAria(s){return s==='new'?(sortDir>0?t('ariaSortNew'):t('ariaSortOld')):(sortDir>0?t('ariaNameAsc'):t('ariaNameDesc'))}
+function updateSortUI(){$('#sSeg').querySelectorAll('button').forEach(b=>{
+  const active=b.dataset.s===sortBy;
+  b.setAttribute('aria-pressed',String(active));
+  b.setAttribute('aria-label',sortAria(b.dataset.s));
+  b.querySelector('.sarr').classList.toggle('flip',active&&sortDir<0);
+})}
+$('#sSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(sortBy===b.dataset.s)sortDir=-sortDir;else{sortBy=b.dataset.s;sortDir=1}
+  updateSortUI();render()};
+$('#sizeR').oninput=e=>{const g=$('#main').querySelector('.grid');if(g)g.style.setProperty('--cell',e.target.value+'px')};
+$('#selBtn').onclick=()=>setPick(true);
+$('#cancelBtn').onclick=()=>setPick(false);
+$('#allBtn').onclick=toggleAll;
+$('#exportBtn').onclick=()=>exportToFolder(sel.size>0?source().filter(x=>sel.has(x.id)):view);
+$('#exportSelBtn').onclick=()=>exportToFolder(source().filter(x=>sel.has(x.id)));
+$('#syncBtn').onclick=()=>scan();$('#unlockBtn').onclick=pickDir;$('#changeBtn').onclick=pickDir;
+$('#pv').onclick=()=>step(-1);$('#nx').onclick=()=>step(1);$('#cx').onclick=closeLB;
+$('#lf').onclick=async()=>{const x=view[at];if(!x)return;await toggleFav(x.id);
+  if(!view.length){closeLB();return}
+  if(at>=view.length)at=view.length-1;
+  paint();
+};
+$('#lb').onclick=e=>{if(e.target===$('#lb')||e.target===$('#stage'))closeLB()};
+$('#ld').onclick=async()=>{const x=view[at];if(!x)return;down(x);await markExported([x]);toast(t('exportedOne',x.name))};
+document.addEventListener('keydown',e=>{
+  if($('#lb').classList.contains('on')){
+    if(e.key==='Escape')closeLB();else if(e.key==='ArrowLeft')step(-1);else if(e.key==='ArrowRight')step(1);
+    return;
+  }
+  const ae=document.activeElement, isTile=ae&&ae.classList&&ae.classList.contains('tile');
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'&&picking&&view.length){e.preventDefault();toggleAll();return}
+  if(e.key==='Escape'&&picking){setPick(false);return}
+  if((e.key==='Enter'||e.key===' ')&&isTile&&!document.activeElement.closest('.pick')){e.preventDefault();document.activeElement.click();return}
+  if(isTile&&e.key.startsWith('Arrow')){
+    const tiles=[...$('#main').querySelectorAll('.tile')], i=tiles.indexOf(ae);
+    const cols=Math.max(1,Math.floor($('#main').clientWidth/(parseInt($('#sizeR').value,10)+12)));
+    let n=i;
+    if(e.key==='ArrowRight')n=i+1;else if(e.key==='ArrowLeft')n=i-1;
+    else if(e.key==='ArrowDown')n=i+cols;else if(e.key==='ArrowUp')n=i-cols;
+    if(tiles[n]){e.preventDefault();tiles[n].focus()}
+  }
+});
+(function(){
+  const star='<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.2 6.8.8-5 4.6 1.4 6.7L12 17.2 5.9 20.3l1.4-6.7-5-4.6 6.8-.8z"/></svg>';
+  const el=document.createElement('span');el.className='wanted';el.setAttribute('aria-hidden','true');
+  el.innerHTML=star.repeat(6);
+  document.querySelector('.brand h1').after(el);
+})();
+(async()=>{
+  try{db=await openDB()}catch(e){db=null;setTimeout(()=>toast(t('dbFail',e.name||'')),800)}
+  await refreshFavs();
+  let saved=null; try{saved=await idbGet(KEY)}catch(_){}
+  if(saved){dirHandle=saved;$('#srcText').textContent=t('srcSaved');$('#srcPath').textContent=saved.name}
+  applyLang();
+  // 环境适应性检查：原生 API 可用→完整模式；否则降级 webkitdirectory（Firefox/Safari/HTTP 也能用）；两者皆无才判不支持
+  envState=(!window.showDirectoryPicker&&!('webkitdirectory' in HTMLInputElement.prototype))?'unsupported':null;
+  syncChrome();
+  if(envState){showEmpty(envState);return}
+  if(!saved){showEmpty('noDir');return} // 首启必须出空态+教程（v1.6 回归：原版无人调用 showEmpty，主区一片空白）
+  await scan(true);
+})();
+</script>
+</body>
+</html>
