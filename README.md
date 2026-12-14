@@ -4,7 +4,9 @@
 
 从 GTA6 民间移植版（VODKA / LarpCity 系）存档目录里，把游戏内手机相册的照片导出成**原始 JPG** 的单文件网页工具——不重编码、不损画质。
 
-纯前端、零依赖、无构建、无后端。双击 HTML 就能用，也可以直接打开在线版。
+纯前端、零依赖、无构建、无后端。不用安装任何东西。
+
+**不想下载？[点这里直接用在线版](https://chakbing.github.io/gta6-photo-tool/) →**
 
 ![相册界面（中文）](docs/ui.zh.jpg)
 
@@ -22,19 +24,32 @@
 
 | 浏览器 | 状态 | 说明 |
 |---|---|---|
-| Chrome / Edge（桌面版） | ✅ 完整可用 | 原生目录访问、跨会话记住目录、一次选文件夹批量写入 |
-| Firefox（桌面版） | ⚠️ 可用（降级） | 走经典文件夹选择降级通道：每次会话重选目录、导出为逐张下载 |
-| Safari（macOS） | ⚠️ 可用（降级） | 同上 |
-| Opera / 其他 Chromium 系 | ✅ 完整可用 | 与 Chrome 同引擎 |
-| 移动端浏览器 | ⚠️ 可用（降级） | 同降级通道 |
+| Chrome / Edge（桌面版） | 完整可用 | 原生目录访问、跨会话记住目录、一次选文件夹批量写入 |
+| Firefox（桌面版） | 可用（降级） | 走经典文件夹选择降级通道：每次会话重选目录、导出为逐张下载 |
+| Safari（macOS） | 可用（降级） | 同上 |
+| Opera / 其他 Chromium 系 | 完整可用 | 与 Chrome 同引擎 |
+| 移动端浏览器 | 可用（降级） | 同降级通道 |
 
 「降级」不是残废：浏览、预览、收藏、筛选、排序、单张/批量导出**全部可用**，只有两件事是降级模式做不到的——跨会话记住目录、一次选文件夹批量写入（降级导出=浏览器逐张下载，功能等价只是多几个弹窗）。
 
 ## 怎么用
 
-1. 用 **Chrome 或 Edge** 打开 `index.html`（在线版直接点链接）
-2. 点「连接存档目录」，选中存档里的 `storage` 文件夹
-3. 找不到路径？点空态里折叠的「找不到存档目录？」看四步指引
+### 路线 A：在线版（推荐，什么都不用下载）
+
+1. 用 **Chrome 或 Edge** 打开在线版：**<https://chakbing.github.io/gta6-photo-tool/>**
+2. 页面中间有个粉色大按钮「**连接存档目录**」，点它
+3. 在弹出的窗口里找到你的存档，选中里面的 `storage` 文件夹，点「选择文件夹」
+4. 照片就出来了：点照片看大图，勾选后点底部「导出当前 N」
+5. 选错了文件夹？相册会是空的，点顶部「更换」重选
+6. 找不到存档在哪？工具空态里有「找不到存档目录？」四步指引
+
+### 路线 B：下载到本地（断网也能用）
+
+1. 点本页右上角绿色的 **`Code`** 按钮 → **`Download ZIP`**
+2. 解压下载的 zip
+3. 双击解压出来的 `index.html`，之后的步骤同路线 A
+
+> 直接在 GitHub 页面上点 `index.html` 只会看到源码，不会运行——必须下载解压后双击。
 
 存档目录结构（相对路径，跨机通用）：
 
@@ -82,7 +97,9 @@ Grand Theft Auto、GTA、GTA VI、Vice City、Leonida 及相关名称、标识�
 
 A single-file web tool that extracts and exports the in-game phone photos from GTA VI fan-port save folders (VODKA / LarpCity line), as original JPGs — no re-encoding, no quality loss.
 
-Pure frontend: one HTML file, zero dependencies, no build step, no backend. Double-click it and it works, or use the hosted version.
+Pure frontend: one HTML file, zero dependencies, no build step, no backend. Nothing to install.
+
+**Don't want to download anything? [Open the hosted version here](https://chakbing.github.io/gta6-photo-tool/) →**
 
 ![Album UI (English)](docs/ui.en.jpg)
 
@@ -99,19 +116,32 @@ Pure frontend: one HTML file, zero dependencies, no build step, no backend. Doub
 
 | Browser | Status | Notes |
 |---|---|---|
-| Chrome / Edge (desktop) | ✅ Full | Native folder access, remembered across visits, batch export to a folder in one dialog |
-| Firefox (desktop) | ⚠️ Works (degraded) | Classic folder-picker fallback: re-pick the folder each session, exports arrive as individual downloads |
-| Safari (macOS) | ⚠️ Works (degraded) | Same fallback path |
-| Opera / other Chromium | ✅ Full | Same engine as Chrome |
-| Mobile browsers | ⚠️ Works (degraded) | Same fallback path |
+| Chrome / Edge (desktop) | Full | Native folder access, remembered across visits, batch export to a folder in one dialog |
+| Firefox (desktop) | Works (degraded) | Classic folder-picker fallback: re-pick the folder each session, exports arrive as individual downloads |
+| Safari (macOS) | Works (degraded) | Same fallback path |
+| Opera / other Chromium | Full | Same engine as Chrome |
+| Mobile browsers | Works (degraded) | Same fallback path |
 
 "Degraded" means everything works — browsing, previews, favorites, filters, sorting, single/batch export — except two things only modern Chromium can do: remembering the folder across sessions, and writing exports straight into a folder you pick once (degraded export = sequential downloads, which browsers handle fine).
 
 ## How to use
 
-1. Open `index.html` in **Chrome or Edge** (or the hosted page)
-2. Click **Connect save folder** and pick the `storage` folder inside your save
-3. Can't find it? Click the collapsed guide on the empty state for a 4-step walkthrough
+### Route A: hosted version (recommended, nothing to download)
+
+1. Open the hosted version in **Chrome or Edge**: **<https://chakbing.github.io/gta6-photo-tool/>**
+2. Click the big pink **Connect save folder** button in the middle of the page
+3. In the picker, find your save and select the `storage` folder inside it, then click Select Folder
+4. That's it: click a photo to view it large, tick the ones you want, hit **Export current N**
+5. Picked the wrong folder? The album will be empty — hit Change at the top and re-pick
+6. Not sure where the save lives? The empty state has a collapsed "Can't find it?" 4-step guide
+
+### Route B: download and run locally (works offline)
+
+1. Click the green **`Code`** button at the top right of this page → **`Download ZIP`**
+2. Unzip the archive
+3. Double-click the extracted `index.html`, then follow Route A
+
+> Clicking `index.html` here on GitHub only shows the source code — it does not run. Download, unzip, then double-click.
 
 Save folder layout (relative path, works on any machine):
 
